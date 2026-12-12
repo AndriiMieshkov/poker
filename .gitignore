@@ -24,3 +24,7 @@ npm-debug.log*
 .vscode/
 *.swp
 .DS_Store
+
+# test artifacts
+test-results/
+playwright-report/

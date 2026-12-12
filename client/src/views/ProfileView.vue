@@ -20,7 +20,7 @@ import { useAuth } from '@/stores/auth';
 const auth = useAuth();
 const user = auth.user;
 
-const memberSince = computed(() => (user.value?.createdAt ? new Date(`${user.value.createdAt}Z`).toLocaleDateString() : ''));
+const memberSince = computed(() => (user.value?.createdAt ? new Date(user.value.createdAt).toLocaleDateString() : ''));
 const stats = computed(() => {
   const s = user.value?.stats;
   if (!s) return [];

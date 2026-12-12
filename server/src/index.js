@@ -5,7 +5,7 @@ import { loadConfig } from './config.js';
 if (existsSync(new URL('../.env', import.meta.url))) process.loadEnvFile(new URL('../.env', import.meta.url));
 
 const config = loadConfig();
-const app = createApp(config);
+const app = await createApp(config);
 const { address, port } = await app.listen();
 app.logger.info(`Server listening on http://${address}:${port}`, {
   env: config.nodeEnv,

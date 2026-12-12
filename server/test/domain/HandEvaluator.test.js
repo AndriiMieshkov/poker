@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { Card } from '../../src/domain/cards/Card.js';
-import { compareScores, evaluateHand, HandCategory } from '../../src/domain/evaluation/HandEvaluator.js';
+import { Card } from '../../src/domain/cards/Card.ts';
+import { compareScores, evaluateHand, HandCategory } from '../../src/domain/evaluation/HandEvaluator.ts';
 
 const cards = (codes) => codes.split(' ').map(Card.fromCode);
 const evalCodes = (codes) => evaluateHand(cards(codes));

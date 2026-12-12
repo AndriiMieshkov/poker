@@ -1,8 +1,8 @@
 import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { Deck } from '../../src/domain/cards/Deck.js';
-import { ActionType, Phase, PokerTable } from '../../src/domain/game/PokerTable.js';
-import { GameRuleError } from '../../src/shared/errors.js';
+import { Deck } from '../../src/domain/cards/Deck.ts';
+import { ActionType, Phase, PokerTable } from '../../src/domain/game/PokerTable.ts';
+import { GameRuleError } from '../../src/shared/errors.ts';
 
 const { FOLD, CHECK, CALL, RAISE, ALL_IN } = ActionType;
 

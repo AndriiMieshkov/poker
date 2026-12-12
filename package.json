@@ -11,19 +11,24 @@
     "client"
   ],
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "concurrently -k -n server,client -c blue,green \"npm:dev -w server\" \"npm:dev -w client\"",
     "build": "npm run build -w client",
     "start": "npm run build && NODE_ENV=production npm start -w server",
-    "test": "npm test -w server",
+    "test": "npm test -w server && npm test -w client",
     "test:coverage": "npm run test:coverage -w server",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "typecheck": "npm run typecheck -w server",
+    "test:server": "npm test -w server",
+    "test:client": "npm test -w client",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
+    "@playwright/test": "^1.66.0",
     "concurrently": "^9.1.0",
     "eslint": "^9.17.0",
     "eslint-plugin-vue": "^10.0.0",

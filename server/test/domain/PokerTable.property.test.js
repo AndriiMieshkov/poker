@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { ActionType, PokerTable } from '../../src/domain/game/PokerTable.js';
+import { Deck } from '../../src/domain/cards/Deck.ts';
+import { ActionType, PokerTable } from '../../src/domain/game/PokerTable.ts';
 
 /** Small seeded PRNG so a failing run can be reproduced from its seed. */
 function mulberry32(seed) {
@@ -46,6 +47,40 @@ describe('PokerTable — invariants under random play', () => {
         }
         table.players.forEach((p) => assert.ok(p.stack >= 0));
         assert.equal(table.players.reduce((s, p) => s + p.stack, 0), total);
+      }
+    });
+  }
+});
+
+describe('PokerTable — snapshot/restore', () => {
+  for (let seed = 1; seed <= 50; seed++) {
+    it(`seed ${seed}: a game restored from JSON after every action plays identically`, () => {
+      const rand = mulberry32(seed);
+      const decks = [];
+      // Record each shuffled deck so the "live" and "restored" tables deal the same cards.
+      const recordingFactory = () => {
+        const deck = new Deck();
+        decks.push(deck.codes());
+        return deck;
+      };
+      const replayFactory = () => Deck.fromCodes(decks.shift());
+
+      const live = new PokerTable({ smallBlind: 5, bigBlind: 10, deckFactory: recordingFactory });
+      for (let i = 0; i < 4; i++) live.addPlayer({ id: `p${i}`, name: `P${i}`, chips: 200 });
+      let restored = PokerTable.fromSnapshot(structuredClone(live.toSnapshot()), replayFactory);
+
+      for (let hand = 0; hand < 10 && live.canStartHand(); hand++) {
+        live.startHand();
+        restored.startHand();
+        while (live.isHandInProgress) {
+          const actor = live.actor;
+          const action = randomLegalAction(live.legalActions(actor.id), rand);
+          live.act(actor.id, action);
+          restored.act(actor.id, action);
+          assert.deepEqual(restored.toSnapshot(), live.toSnapshot());
+          // round-trip through JSON, as Redis would
+          restored = PokerTable.fromSnapshot(JSON.parse(JSON.stringify(restored.toSnapshot())), replayFactory);
+        }
       }
     });
   }

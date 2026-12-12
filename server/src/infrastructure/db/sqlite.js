@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { migrations } from './migrations.js';
+import { migrations } from './sqliteMigrations.js';
 
 /**
  * Opens the SQLite database (Node's built-in driver — no native dependencies) and applies

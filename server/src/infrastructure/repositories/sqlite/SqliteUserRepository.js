@@ -1,6 +1,7 @@
-import { transaction } from '../db/database.js';
+import { transaction } from '../../db/sqlite.js';
+import { toIso } from '../../db/sqliteTime.js';
 
-const toUser = (row) => row && {
+const toUser = (row) => (row ? {
   id: row.id,
   nickname: row.nickname,
   email: row.email,
@@ -11,8 +12,8 @@ const toUser = (row) => row && {
     chipsWon: row.chips_won,
     biggestPot: row.biggest_pot,
   },
-  createdAt: row.created_at,
-};
+  createdAt: toIso(row.created_at),
+} : null);
 
 /**
  * Repository: the only place that knows how users are stored.

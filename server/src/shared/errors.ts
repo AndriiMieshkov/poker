@@ -2,8 +2,18 @@
  * Error hierarchy shared by all layers. Transport adapters map `status` to HTTP codes
  * or WebSocket error messages, so services never know which transport called them.
  */
+export interface AppErrorOptions {
+  status?: number;
+  code?: string;
+  details?: Record<string, string>;
+}
+
 export class AppError extends Error {
-  constructor(message, { status = 500, code = 'INTERNAL_ERROR', details } = {}) {
+  readonly status: number;
+  readonly code: string;
+  readonly details: Record<string, string> | undefined;
+
+  constructor(message: string, { status = 500, code = 'INTERNAL_ERROR', details }: AppErrorOptions = {}) {
     super(message);
     this.name = new.target.name;
     this.status = status;
@@ -13,7 +23,7 @@ export class AppError extends Error {
 }
 
 export class ValidationError extends AppError {
-  constructor(message, details) {
+  constructor(message: string, details?: Record<string, string>) {
     super(message, { status: 400, code: 'VALIDATION_ERROR', details });
   }
 }
@@ -37,14 +47,23 @@ export class NotFoundError extends AppError {
 }
 
 export class ConflictError extends AppError {
-  constructor(message) {
+  constructor(message: string) {
     super(message, { status: 409, code: 'CONFLICT' });
   }
 }
 
 /** A move that breaks the rules of poker (acting out of turn, raising too little, ...). */
 export class GameRuleError extends AppError {
-  constructor(message) {
+  constructor(message: string) {
     super(message, { status: 422, code: 'GAME_RULE_VIOLATION' });
+  }
+}
+
+export class TooManyRequestsError extends AppError {
+  readonly retryAfterSeconds: number;
+
+  constructor(retryAfterSeconds: number) {
+    super('Too many requests, slow down', { status: 429, code: 'RATE_LIMITED' });
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }

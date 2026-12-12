@@ -1,4 +1,6 @@
-const toRoom = (row) => row && {
+import { toIso } from '../../db/sqliteTime.js';
+
+const toRoom = (row) => (row ? {
   id: row.id,
   name: row.name,
   hostId: row.host_id,
@@ -7,9 +9,9 @@ const toRoom = (row) => row && {
   maxPlayers: row.max_players,
   smallBlind: row.small_blind,
   bigBlind: row.big_blind,
-  createdAt: row.created_at,
-  finishedAt: row.finished_at,
-};
+  createdAt: toIso(row.created_at),
+  finishedAt: toIso(row.finished_at),
+} : null);
 
 const SELECT = `
   SELECT rooms.*, users.nickname AS host_name
@@ -63,7 +65,7 @@ export class SqliteRoomRepository {
       handNumber: row.hand_number,
       board: JSON.parse(row.board),
       ...JSON.parse(row.result),
-      playedAt: row.created_at,
+      playedAt: toIso(row.created_at),
     }));
   }
 }

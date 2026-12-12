@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { UnauthorizedError } from '../../shared/errors.js';
+import { UnauthorizedError } from '../../shared/errors.ts';
 
 export class TokenService {
   constructor({ secret, expiresIn }) {

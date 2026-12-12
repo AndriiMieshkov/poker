@@ -6,11 +6,43 @@ on:
   pull_request:
 
 jobs:
-  test:
+  quality:
+    name: Lint & typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+
+  server:
+    name: Server tests (Node ${{ matrix.node }}, Postgres + Redis)
     runs-on: ubuntu-latest
     strategy:
       matrix:
         node: [22, 24]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: poker
+          POSTGRES_PASSWORD: poker
+          POSTGRES_DB: poker_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U poker" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://poker:poker@localhost:5432/poker_test
+      TEST_REDIS_URL: redis://localhost:6379
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,13 +50,51 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      - run: npm run lint
+      # Postgres + Redis: repository and store contracts, multi-instance cluster test
       - run: npm run test:coverage
+      # and once more on the zero-dependency defaults (SQLite + in-memory)
+      - run: npm run test:server
+        env:
+          TEST_DATABASE_URL: ""
+          TEST_REDIS_URL: ""
+
+  client:
+    name: Client tests & build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:client
       - run: npm run build
 
-  docker:
+  e2e:
+    name: End-to-end (Playwright)
     runs-on: ubuntu-latest
-    needs: test
+    needs: [server, client]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    needs: [quality, server]
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t superpoker .
