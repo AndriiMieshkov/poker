@@ -13,7 +13,7 @@ export const commands = {
     schema: { roomId: { type: 'string', required: true, max: 64 } },
     async execute({ games, conn, input }) {
       if (conn.roomId && conn.roomId !== input.roomId) {
-        games.disconnect(conn.roomId, conn.id);
+        await games.disconnect(conn.roomId, conn.id);
       }
       await games.join(input.roomId, { connectionId: conn.id, user: conn.user, send: conn.send });
       conn.roomId = input.roomId;
@@ -33,7 +33,7 @@ export const commands = {
   'game:start': {
     schema: {},
     execute({ games, conn }) {
-      games.start(requireRoom(conn), conn.user.id);
+      return games.start(requireRoom(conn), conn.user.id);
     },
   },
 
@@ -43,7 +43,7 @@ export const commands = {
       amount: { type: 'integer', min: 0 },
     },
     execute({ games, conn, input }) {
-      games.act(requireRoom(conn), conn.user.id, { type: input.action, amount: input.amount });
+      return games.act(requireRoom(conn), conn.user.id, { type: input.action, amount: input.amount });
     },
   },
 };

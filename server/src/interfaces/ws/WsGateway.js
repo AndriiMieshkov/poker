@@ -65,7 +65,10 @@ export class WsGateway {
 
     ws.on('close', () => {
       log.debug('ws closed');
-      if (conn.roomId) this.games.disconnect(conn.roomId, conn.id);
+      if (!conn.roomId) return;
+      // Queue behind in-flight messages so a disconnect never overtakes a join.
+      queue = queue.then(() => this.games.disconnect(conn.roomId, conn.id))
+        .catch((err) => log.error('disconnect failed', { err }));
     });
   }
 

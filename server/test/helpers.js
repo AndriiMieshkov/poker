@@ -12,7 +12,7 @@ export async function startTestApp(env = {}) {
     NEXT_HAND_DELAY_MS: '50',
     ...env,
   });
-  const app = createApp(config);
+  const app = await createApp(config);
   const { port } = await app.listen(0, '127.0.0.1');
   const baseUrl = `http://127.0.0.1:${port}`;
 

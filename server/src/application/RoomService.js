@@ -9,7 +9,7 @@ const createSchema = {
 export class RoomService {
   /**
    * @param {{ rooms: object, gameConfig: object, presence: (roomId: string) => number }} deps
-   *   `presence` reports how many players are seated right now (live data from GameService).
+   *   `presence` resolves how many players are seated right now (live data from GameService).
    */
   constructor({ rooms, gameConfig, presence }) {
     this.rooms = rooms;
@@ -32,7 +32,7 @@ export class RoomService {
 
   async listOpen() {
     const rooms = await this.rooms.listOpen();
-    return rooms.map((room) => this.#withPresence(room));
+    return Promise.all(rooms.map((room) => this.#withPresence(room)));
   }
 
   async history(id) {
@@ -40,7 +40,7 @@ export class RoomService {
     return this.rooms.listHands(id);
   }
 
-  #withPresence(room) {
-    return { ...room, playerCount: this.presence(room.id) };
+  async #withPresence(room) {
+    return { ...room, playerCount: await this.presence(room.id) };
   }
 }

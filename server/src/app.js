@@ -1,7 +1,8 @@
 import http from 'node:http';
 import { AuthService } from './application/AuthService.js';
 import { RoomService } from './application/RoomService.js';
-import { GameService } from './application/game/GameService.js';
+import { GameService } from './application/game/GameService.ts';
+import { MemoryGameBus, MemoryGameStateStore } from './infrastructure/game/memory.ts';
 import { openDatabase } from './infrastructure/db/database.js';
 import { SqliteRoomRepository } from './infrastructure/repositories/SqliteRoomRepository.js';
 import { SqliteUserRepository } from './infrastructure/repositories/SqliteUserRepository.js';
@@ -17,7 +18,7 @@ import { createLogger } from './shared/logger.js';
  * together (manual dependency injection). Everything below receives its collaborators
  * through the constructor, which is what makes each layer testable in isolation.
  */
-export function createApp(config, { timers } = {}) {
+export async function createApp(config, { timers } = {}) {
   const logger = createLogger({ level: config.logLevel });
 
   const db = openDatabase(config.databaseFile);
@@ -29,7 +30,9 @@ export function createApp(config, { timers } = {}) {
     passwordHasher,
     tokens: new TokenService({ secret: config.jwtSecret, expiresIn: config.jwtExpiresIn }),
   });
-  const gameService = new GameService({ rooms, users, gameConfig: config.game, logger, timers });
+  const store = new MemoryGameStateStore();
+  const bus = new MemoryGameBus();
+  const gameService = new GameService({ rooms, users, store, bus, gameConfig: config.game, logger, timers });
   const roomService = new RoomService({
     rooms,
     gameConfig: config.game,
@@ -50,6 +53,7 @@ export function createApp(config, { timers } = {}) {
     async close() {
       gateway.close();
       await gameService.shutdown();
+      await bus.close();
       await new Promise((resolve) => httpServer.close(resolve));
       db.close();
     },
