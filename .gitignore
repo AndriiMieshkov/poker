@@ -1,23 +1,26 @@
-.DS_Store
-node_modules
-/dist
+# dependencies & builds
+node_modules/
+dist/
+coverage/
 
+# local data & secrets
+server/data/
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+!.env.example
 
-# local env files
-.env.local
-.env.*.local
+# AI assistant files
+.claude/
+CLAUDE.md
 
-# Log files
+# logs
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
+*.log
 
-# Editor directories and files
-.idea
-.vscode
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+# editors & OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
