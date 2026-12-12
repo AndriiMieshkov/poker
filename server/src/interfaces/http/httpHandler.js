@@ -22,12 +22,15 @@ const isResponse = (r) => r && typeof r === 'object' && 'status' in r && 'body' 
  * CORS → API routes → (in production) the built Vue app with SPA fallback.
  */
 export function createHttpHandler({ router, config, logger }) {
-  const send = (res, status, body) => {
+  const send = (res, status, body, { headers = {}, cookies = [] } = {}) => {
     const payload = body === undefined ? '' : JSON.stringify(body);
+    if (cookies.length) res.setHeader('Set-Cookie', cookies);
     res.writeHead(status, {
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Length': Buffer.byteLength(payload),
       'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-store',
+      ...headers,
     });
     res.end(payload);
   };
@@ -61,11 +64,11 @@ export function createHttpHandler({ router, config, logger }) {
 
       const ctx = { req, res, params: match.params, body: undefined, user: null };
       const result = await runChain(match.handlers, ctx);
-      if (isResponse(result)) send(res, result.status, result.body);
+      if (isResponse(result)) send(res, result.status, result.body, result);
       else send(res, 200, result);
     } catch (err) {
-      const { status, body } = errorResponse(err, logger);
-      send(res, status, body);
+      const { status, body, headers } = errorResponse(err, logger);
+      send(res, status, body, { headers });
     } finally {
       logger.debug('http', { method: req.method, path: pathname, status: res.statusCode, ms: Math.round(performance.now() - started) });
     }

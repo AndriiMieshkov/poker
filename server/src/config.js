@@ -26,7 +26,15 @@ export function loadConfig(env = process.env) {
     /** When set, live games live in Redis and any number of instances can serve them. */
     redisUrl: env.REDIS_URL || null,
     jwtSecret,
-    jwtExpiresIn: env.JWT_EXPIRES_IN ?? '7d',
+    jwtExpiresIn: env.JWT_EXPIRES_IN ?? '15m',
+    refreshTokenTtlMs: int(env.REFRESH_TOKEN_TTL_DAYS, 30) * 24 * 60 * 60 * 1000,
+    cookieSecure: env.COOKIE_SECURE ? env.COOKIE_SECURE === 'true' : nodeEnv === 'production',
+    /** Trust X-Forwarded-For (only when running behind our own reverse proxy). */
+    trustProxy: env.TRUST_PROXY === 'true',
+    rateLimits: Object.freeze({
+      authPerMinute: int(env.AUTH_RATE_LIMIT_PER_MIN, 10),
+      wsPerSecond: int(env.WS_RATE_LIMIT_PER_SEC, 10),
+    }),
     clientDist: existsSync(clientDist) ? clientDist : null,
     logLevel: env.LOG_LEVEL ?? (nodeEnv === 'test' ? 'silent' : 'info'),
     game: Object.freeze({

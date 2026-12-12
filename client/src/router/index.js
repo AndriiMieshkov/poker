@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import { useAuth } from '@/stores/auth';
+import { sessionReady, useAuth } from '@/stores/auth';
 import LobbyView from '@/views/LobbyView.vue';
 
 const routes = [
@@ -13,7 +13,8 @@ const routes = [
 
 const router = createRouter({ history: createWebHistory(), routes });
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
+  await sessionReady; // the first navigation waits for the refresh-cookie session restore
   const { isLoggedIn } = useAuth();
   if (to.meta.requiresAuth && !isLoggedIn.value) return { name: 'sign-in', query: { redirect: to.fullPath } };
   if (to.meta.guestOnly && isLoggedIn.value) return { name: 'lobby' };

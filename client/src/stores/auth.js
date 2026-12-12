@@ -1,46 +1,67 @@
 import { computed, reactive, readonly } from 'vue';
 import { api, configureHttp } from '@/api/http';
 
-const STORAGE_KEY = 'poker.session';
+/**
+ * The access token lives only in memory — never in localStorage, where any injected script
+ * could read it. Page reloads restore the session through the httpOnly refresh cookie.
+ */
+const state = reactive({ accessToken: null, user: null });
 
-function loadSession() {
+/** Seconds since epoch when the JWT expires (no verification — the server does that). */
+function expiryOf(token) {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? { token: null, user: null };
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return payload.exp ?? 0;
   } catch {
-    return { token: null, user: null };
+    return 0;
   }
 }
 
-const state = reactive(loadSession());
-
-function persist() {
-  try {
-    if (state.token) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    else localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // storage unavailable (private mode) — session just won't survive a reload
-  }
-}
-
-function setSession({ token, user }) {
-  state.token = token;
+function setSession({ accessToken, user }) {
+  state.accessToken = accessToken;
   state.user = user;
-  persist();
 }
 
-function logout() {
-  setSession({ token: null, user: null });
+function clearSession() {
+  state.accessToken = null;
+  state.user = null;
 }
 
-configureHttp({ getToken: () => state.token, onUnauthorized: logout });
+let inflightRefresh = null;
+
+/** Single-flight: concurrent callers share one /auth/refresh request (refresh tokens rotate!). */
+function refresh() {
+  inflightRefresh ??= api.refresh()
+    .then((session) => {
+      setSession(session);
+      return true;
+    })
+    .catch(() => {
+      clearSession();
+      return false;
+    })
+    .finally(() => {
+      inflightRefresh = null;
+    });
+  return inflightRefresh;
+}
+
+configureHttp({ getToken: () => state.accessToken, refresh });
+
+/** Resolves once the initial session restore has finished (the router waits for it). */
+export const sessionReady = refresh();
 
 /** Module-level singleton store: one auth state shared by every component that calls useAuth(). */
 export function useAuth() {
   return {
     state: readonly(state),
-    isLoggedIn: computed(() => Boolean(state.token)),
+    isLoggedIn: computed(() => Boolean(state.accessToken)),
     user: computed(() => state.user),
-    token: () => state.token,
+    /** A token valid for at least 30 more seconds (refreshing first if needed), or null. */
+    async freshToken() {
+      if (state.accessToken && expiryOf(state.accessToken) * 1000 - Date.now() > 30_000) return state.accessToken;
+      return (await refresh()) ? state.accessToken : null;
+    },
     async login(credentials) {
       setSession(await api.login(credentials));
     },
@@ -49,9 +70,11 @@ export function useAuth() {
     },
     async refreshProfile() {
       state.user = await api.me();
-      persist();
       return state.user;
     },
-    logout,
+    async logout() {
+      await api.logout().catch(() => {});
+      clearSession();
+    },
   };
 }

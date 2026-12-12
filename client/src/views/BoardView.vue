@@ -93,7 +93,7 @@ import { useAuth } from '@/stores/auth';
 const route = useRoute();
 const router = useRouter();
 const auth = useAuth();
-const { state, status, error, fatalError, start, act, leave } = useGameSocket(route.params.id, auth.token);
+const { state, status, error, fatalError, start, act, leave } = useGameSocket(route.params.id, auth.freshToken);
 
 /** Seats laid out on an ellipse, rotated so the viewer always sits at the bottom. */
 const seats = computed(() => {

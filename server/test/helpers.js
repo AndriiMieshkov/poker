@@ -16,23 +16,33 @@ export async function startTestApp(env = {}) {
   const { port } = await app.listen(0, '127.0.0.1');
   const baseUrl = `http://127.0.0.1:${port}`;
 
-  const request = async (method, path, { body, token } = {}) => {
+  const request = async (method, path, { body, token, cookie } = {}) => {
     const res = await fetch(`${baseUrl}${path}`, {
       method,
       headers: {
         ...(body ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(cookie ? { Cookie: cookie } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
     });
-    return { status: res.status, body: await res.json().catch(() => null) };
+    const setCookie = res.headers.getSetCookie()[0];
+    return {
+      status: res.status,
+      headers: res.headers,
+      body: await res.json().catch(() => null),
+      /** "name=value" of the Set-Cookie header, ready to send back as a Cookie header. */
+      cookie: setCookie?.split(';')[0],
+      setCookie,
+    };
   };
 
+  /** Registers a user; returns { token, user, cookie } (token = access token). */
   const register = async (nickname) => {
-    const { body } = await request('POST', '/api/auth/register', {
+    const res = await request('POST', '/api/auth/register', {
       body: { nickname, email: `${nickname}@example.com`, password: 'password123' },
     });
-    return body;
+    return { token: res.body.accessToken, user: res.body.user, cookie: res.cookie };
   };
 
   return { app, baseUrl, port, request, register };

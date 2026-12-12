@@ -7,6 +7,7 @@ import { MemoryGameBus, MemoryGameStateStore } from './infrastructure/game/memor
 import { RedisGameBus, RedisGameStateStore } from './infrastructure/game/redis.ts';
 import { openDatabase } from './infrastructure/db/database.js';
 import { SqliteRoomRepository } from './infrastructure/repositories/SqliteRoomRepository.js';
+import { SqliteRefreshTokenRepository } from './infrastructure/repositories/SqliteRefreshTokenRepository.js';
 import { SqliteUserRepository } from './infrastructure/repositories/SqliteUserRepository.js';
 import { passwordHasher } from './infrastructure/security/passwordHasher.js';
 import { TokenService } from './infrastructure/security/TokenService.js';
@@ -14,6 +15,7 @@ import { createHttpHandler } from './interfaces/http/httpHandler.js';
 import { buildRoutes } from './interfaces/http/routes.js';
 import { WsGateway } from './interfaces/ws/WsGateway.js';
 import { createLogger } from './shared/logger.js';
+import { TokenBucketLimiter } from './shared/rateLimiter.ts';
 
 /**
  * Composition root: the single place where concrete implementations are chosen and wired
@@ -26,11 +28,14 @@ export async function createApp(config, { timers } = {}) {
   const db = openDatabase(config.databaseFile);
   const users = new SqliteUserRepository(db);
   const rooms = new SqliteRoomRepository(db);
+  const refreshTokens = new SqliteRefreshTokenRepository(db);
 
   const authService = new AuthService({
     users,
+    refreshTokens,
     passwordHasher,
     tokens: new TokenService({ secret: config.jwtSecret, expiresIn: config.jwtExpiresIn }),
+    refreshTokenTtlMs: config.refreshTokenTtlMs,
   });
   const { store, bus, closeGameInfra } = await createGameInfra(config, logger);
   const gameService = new GameService({ rooms, users, store, bus, gameConfig: config.game, logger, timers });
@@ -40,9 +45,13 @@ export async function createApp(config, { timers } = {}) {
     presence: (roomId) => gameService.playerCount(roomId),
   });
 
-  const router = buildRoutes({ authService, roomService });
+  const { authPerMinute, wsPerSecond } = config.rateLimits;
+  const authLimiter = new TokenBucketLimiter({ capacity: authPerMinute, refillPerSecond: authPerMinute / 60 });
+  const wsLimiter = new TokenBucketLimiter({ capacity: wsPerSecond * 2, refillPerSecond: wsPerSecond });
+
+  const router = buildRoutes({ authService, roomService, authLimiter, config });
   const httpServer = http.createServer(createHttpHandler({ router, config, logger }));
-  const gateway = new WsGateway({ httpServer, authService, gameService, logger });
+  const gateway = new WsGateway({ httpServer, authService, gameService, logger, limiter: wsLimiter });
 
   return {
     httpServer,

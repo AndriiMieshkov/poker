@@ -21,8 +21,8 @@ import { useAuth } from '@/stores/auth';
 const auth = useAuth();
 const router = useRouter();
 
-function signOut() {
-  auth.logout();
+async function signOut() {
+  await auth.logout();
   router.push('/');
 }
 </script>

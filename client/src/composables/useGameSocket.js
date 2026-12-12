@@ -6,8 +6,12 @@ const FATAL_JOIN_ERRORS = new Set(['NOT_FOUND', 'CONFLICT', 'GAME_RULE_VIOLATION
  * Owns the WebSocket for one room. The server is authoritative: this composable only
  * sends intents and exposes the latest state snapshot the server pushed.
  * Reconnects with exponential backoff; the server keeps the seat for a while after a drop.
+ *
+ * @param {string} roomId
+ * @param {() => Promise<string | null>} getToken  resolves a fresh access token (refreshing if needed)
+ * @param {{ WebSocketImpl?: typeof WebSocket }} [options]  injectable for tests
  */
-export function useGameSocket(roomId, getToken) {
+export function useGameSocket(roomId, getToken, { WebSocketImpl = globalThis.WebSocket } = {}) {
   const state = shallowRef(null);
   const status = ref('connecting'); // connecting | open | reconnecting | closed
   const error = ref(null);
@@ -26,13 +30,21 @@ export function useGameSocket(roomId, getToken) {
   };
 
   function send(type, payload = {}) {
-    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type, payload }));
+    if (socket?.readyState === WebSocketImpl.OPEN) socket.send(JSON.stringify({ type, payload }));
     else showError('Not connected — reconnecting…');
   }
 
-  function connect() {
+  async function connect() {
+    // Access tokens are short-lived: get a fresh one before every (re)connect.
+    const token = await getToken();
+    if (closedByUs) return;
+    if (!token) {
+      fatalError.value = 'Your session has expired — please sign in again.';
+      status.value = 'closed';
+      return;
+    }
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-    socket = new WebSocket(`${scheme}://${location.host}/ws?token=${encodeURIComponent(getToken())}`);
+    socket = new WebSocketImpl(`${scheme}://${location.host}/ws?token=${encodeURIComponent(token)}`);
 
     socket.addEventListener('open', () => {
       attempts = 0;

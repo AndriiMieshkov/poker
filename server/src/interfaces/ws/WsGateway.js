@@ -5,6 +5,8 @@ import { dispatch } from './commands.js';
 
 const HEARTBEAT_MS = 30_000;
 const MAX_MESSAGE_BYTES = 4 * 1024;
+/** A client that keeps hammering after being rate limited is disconnected. */
+const MAX_REJECTED_MESSAGES = 50;
 
 /**
  * Adapter between WebSocket connections and the GameService.
@@ -12,8 +14,9 @@ const MAX_MESSAGE_BYTES = 4 * 1024;
  * dispatches incoming messages as commands and detects dead connections with ping/pong.
  */
 export class WsGateway {
-  constructor({ httpServer, authService, gameService, logger, path = '/ws' }) {
+  constructor({ httpServer, authService, gameService, logger, limiter, path = '/ws' }) {
     this.auth = authService;
+    this.limiter = limiter;
     this.games = gameService;
     this.logger = logger;
     this.wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
@@ -59,12 +62,19 @@ export class WsGateway {
 
     // Messages from one socket are processed strictly in order.
     let queue = Promise.resolve();
+    let rejected = 0;
     ws.on('message', (raw) => {
+      if (this.limiter && !this.limiter.take(conn.id).allowed) {
+        if (++rejected > MAX_REJECTED_MESSAGES) ws.close(1008, 'Rate limit exceeded');
+        else conn.send({ type: 'error', error: { code: 'RATE_LIMITED', message: 'Too many messages, slow down' } });
+        return;
+      }
       queue = queue.then(() => this.#handleMessage(conn, raw, log));
     });
 
     ws.on('close', () => {
       log.debug('ws closed');
+      this.limiter?.forget(conn.id);
       if (!conn.roomId) return;
       // Queue behind in-flight messages so a disconnect never overtakes a join.
       queue = queue.then(() => this.games.disconnect(conn.roomId, conn.id))
