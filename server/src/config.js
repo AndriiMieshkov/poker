@@ -23,6 +23,8 @@ export function loadConfig(env = process.env) {
     port: int(env.PORT, 3000),
     corsOrigin: env.CORS_ORIGIN ?? 'http://localhost:5173',
     databaseFile: env.DATABASE_FILE ?? path.join(root, 'data', 'poker.sqlite'),
+    /** When set, live games live in Redis and any number of instances can serve them. */
+    redisUrl: env.REDIS_URL || null,
     jwtSecret,
     jwtExpiresIn: env.JWT_EXPIRES_IN ?? '7d',
     clientDist: existsSync(clientDist) ? clientDist : null,
