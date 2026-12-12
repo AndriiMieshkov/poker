@@ -1,3 +1,4 @@
+import { hostname } from 'node:os';
 import { Router } from './Router.js';
 import { clearRefreshCookie, parseCookies, REFRESH_COOKIE, refreshCookie } from './cookies.js';
 import { jsonBody, rateLimit, requireAuth } from './middleware.js';
@@ -17,7 +18,7 @@ export function buildRoutes({ authService, roomService, authLimiter, config }) {
   });
 
   return new Router()
-    .get('/api/health', () => ({ status: 'ok' }))
+    .get('/api/health', () => ({ status: 'ok', instance: hostname() }))
 
     .post('/api/auth/register', limitAuth, jsonBody, async (ctx) => sessionResponse(201, await authService.register(ctx.body)))
     .post('/api/auth/login', limitAuth, jsonBody, async (ctx) => sessionResponse(200, await authService.login(ctx.body)))
