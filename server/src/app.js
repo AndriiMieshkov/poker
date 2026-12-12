@@ -1,0 +1,57 @@
+import http from 'node:http';
+import { AuthService } from './application/AuthService.js';
+import { RoomService } from './application/RoomService.js';
+import { GameService } from './application/game/GameService.js';
+import { openDatabase } from './infrastructure/db/database.js';
+import { SqliteRoomRepository } from './infrastructure/repositories/SqliteRoomRepository.js';
+import { SqliteUserRepository } from './infrastructure/repositories/SqliteUserRepository.js';
+import { passwordHasher } from './infrastructure/security/passwordHasher.js';
+import { TokenService } from './infrastructure/security/TokenService.js';
+import { createHttpHandler } from './interfaces/http/httpHandler.js';
+import { buildRoutes } from './interfaces/http/routes.js';
+import { WsGateway } from './interfaces/ws/WsGateway.js';
+import { createLogger } from './shared/logger.js';
+
+/**
+ * Composition root: the single place where concrete implementations are chosen and wired
+ * together (manual dependency injection). Everything below receives its collaborators
+ * through the constructor, which is what makes each layer testable in isolation.
+ */
+export function createApp(config, { timers } = {}) {
+  const logger = createLogger({ level: config.logLevel });
+
+  const db = openDatabase(config.databaseFile);
+  const users = new SqliteUserRepository(db);
+  const rooms = new SqliteRoomRepository(db);
+
+  const authService = new AuthService({
+    users,
+    passwordHasher,
+    tokens: new TokenService({ secret: config.jwtSecret, expiresIn: config.jwtExpiresIn }),
+  });
+  const gameService = new GameService({ rooms, users, gameConfig: config.game, logger, timers });
+  const roomService = new RoomService({
+    rooms,
+    gameConfig: config.game,
+    presence: (roomId) => gameService.playerCount(roomId),
+  });
+
+  const router = buildRoutes({ authService, roomService });
+  const httpServer = http.createServer(createHttpHandler({ router, config, logger }));
+  const gateway = new WsGateway({ httpServer, authService, gameService, logger });
+
+  return {
+    httpServer,
+    logger,
+    services: { authService, roomService, gameService },
+    listen: (port = config.port, host = config.host) => new Promise((resolve) => {
+      httpServer.listen(port, host, () => resolve(httpServer.address()));
+    }),
+    async close() {
+      gateway.close();
+      await gameService.shutdown();
+      await new Promise((resolve) => httpServer.close(resolve));
+      db.close();
+    },
+  };
+}

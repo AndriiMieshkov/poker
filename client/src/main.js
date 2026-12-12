@@ -1,24 +1,6 @@
-import { createApp } from 'vue'
-import App from './App.vue'
-import router from './router/router';
-import * as api from './apiClient';
+import { createApp } from 'vue';
+import App from './App.vue';
+import router from './router';
+import './styles/base.css';
 
-
-import { initializeApp } from "firebase/app";
-
-const getFirebaseConfig = async () => {
-  try {
-    const response = await api.getFirebase();
-    return response;
-  } catch (error) {
-      console.error('Error',error);
-  }
-}
-
-let firebaseConfig = await getFirebaseConfig();
-initializeApp(firebaseConfig);
-const app = createApp(App);
-
-app.use(router);
-
-app.mount('#app');
+createApp(App).use(router).mount('#app');
