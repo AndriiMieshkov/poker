@@ -1,0 +1,14 @@
+services:
+  poker:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your shell or a .env file}
+      CORS_ORIGIN: http://localhost:3000
+    volumes:
+      - poker-data:/data
+    restart: unless-stopped
+
+volumes:
+  poker-data:
