@@ -11,7 +11,7 @@
     "client"
   ],
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "concurrently -k -n server,client -c blue,green \"npm:dev -w server\" \"npm:dev -w client\"",
@@ -20,7 +20,8 @@
     "test": "npm test -w server",
     "test:coverage": "npm run test:coverage -w server",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "typecheck": "npm run typecheck -w server"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

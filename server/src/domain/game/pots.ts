@@ -1,18 +1,27 @@
+export interface Contribution {
+  id: string;
+  contributed: number;
+  folded: boolean;
+}
+
+export interface Pot {
+  amount: number;
+  eligible: string[];
+}
+
 /**
  * Splits total contributions into a main pot and side pots.
  *
  * Each all-in amount creates a "layer": everyone pays into a layer up to that amount,
  * and only players who are still in the hand and covered the layer can win it.
- *
- * @param {{ id: string, contributed: number, folded: boolean }[]} contributions
- * @returns {{ amount: number, eligible: string[] }[]}  main pot first
+ * Returns the main pot first.
  */
-export function buildPots(contributions) {
+export function buildPots(contributions: readonly Contribution[]): Pot[] {
   const levels = [...new Set(
     contributions.filter((c) => !c.folded && c.contributed > 0).map((c) => c.contributed),
   )].sort((a, b) => a - b);
 
-  const pots = [];
+  const pots: Pot[] = [];
   let previous = 0;
   for (const level of levels) {
     const amount = contributions.reduce(
@@ -34,7 +43,8 @@ export function buildPots(contributions) {
 
   // Dead money from folded players above the highest live level goes to the last pot.
   const dead = contributions.reduce((sum, c) => sum + Math.max(0, c.contributed - previous), 0);
-  if (dead > 0 && pots.length) pots.at(-1).amount += dead;
+  const last = pots.at(-1);
+  if (dead > 0 && last) last.amount += dead;
 
   return pots;
 }
@@ -43,7 +53,7 @@ export function buildPots(contributions) {
  * Splits `amount` between winners. Odd chips go to the winners listed first
  * (the caller orders them by seat, starting left of the dealer).
  */
-export function splitPot(amount, winnerIds) {
+export function splitPot(amount: number, winnerIds: readonly string[]): { id: string; amount: number }[] {
   const share = Math.floor(amount / winnerIds.length);
   let remainder = amount % winnerIds.length;
   return winnerIds.map((id) => ({ id, amount: share + (remainder-- > 0 ? 1 : 0) }));

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { NotFoundError } from '../shared/errors.js';
+import { NotFoundError } from '../shared/errors.ts';
 import { validate } from '../shared/validate.js';
 
 const createSchema = {

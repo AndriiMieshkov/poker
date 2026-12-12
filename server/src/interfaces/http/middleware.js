@@ -1,4 +1,4 @@
-import { AppError, UnauthorizedError, ValidationError } from '../../shared/errors.js';
+import { AppError, UnauthorizedError, ValidationError } from '../../shared/errors.ts';
 
 const MAX_BODY_BYTES = 16 * 1024;
 

@@ -1,5 +1,5 @@
-import { ActionType } from '../../domain/game/PokerTable.js';
-import { ValidationError } from '../../shared/errors.js';
+import { ActionType } from '../../domain/game/PokerTable.ts';
+import { ValidationError } from '../../shared/errors.ts';
 import { validate } from '../../shared/validate.js';
 
 /**

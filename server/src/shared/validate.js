@@ -1,4 +1,4 @@
-import { ValidationError } from './errors.js';
+import { ValidationError } from './errors.ts';
 
 /**
  * Tiny declarative validator. A schema maps field names to rule objects:

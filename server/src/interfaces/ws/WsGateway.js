@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { WebSocketServer } from 'ws';
-import { AppError } from '../../shared/errors.js';
+import { AppError } from '../../shared/errors.ts';
 import { dispatch } from './commands.js';
 
 const HEARTBEAT_MS = 30_000;

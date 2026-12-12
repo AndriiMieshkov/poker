@@ -1,4 +1,4 @@
-import { Phase } from '../../domain/game/PokerTable.js';
+import { Phase } from '../../domain/game/PokerTable.ts';
 
 /**
  * Presenter / view projection: turns the full table state into what ONE viewer is allowed to see.

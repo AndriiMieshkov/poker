@@ -1,4 +1,4 @@
-import { ConflictError, ForbiddenError, GameRuleError, NotFoundError } from '../../shared/errors.js';
+import { ConflictError, ForbiddenError, GameRuleError, NotFoundError } from '../../shared/errors.ts';
 import { GameSession } from './GameSession.js';
 import { presentTable } from './tablePresenter.js';
 

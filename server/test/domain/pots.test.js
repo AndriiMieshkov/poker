@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPots, splitPot } from '../../src/domain/game/pots.js';
+import { buildPots, splitPot } from '../../src/domain/game/pots.ts';
 
 describe('buildPots', () => {
   it('creates a single pot when everyone put in the same amount', () => {

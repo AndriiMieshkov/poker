@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { ConflictError, NotFoundError, UnauthorizedError } from '../shared/errors.js';
+import { ConflictError, NotFoundError, UnauthorizedError } from '../shared/errors.ts';
 import { validate } from '../shared/validate.js';
 
 const registerSchema = {

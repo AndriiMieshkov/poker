@@ -1,4 +1,4 @@
-import { ActionType, PokerTable } from '../../domain/game/PokerTable.js';
+import { ActionType, PokerTable } from '../../domain/game/PokerTable.ts';
 import { presentTable } from './tablePresenter.js';
 
 const LOG_SIZE = 40;
