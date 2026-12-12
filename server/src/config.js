@@ -22,6 +22,8 @@ export function loadConfig(env = process.env) {
     host: env.HOST ?? '127.0.0.1',
     port: int(env.PORT, 3000),
     corsOrigin: env.CORS_ORIGIN ?? 'http://localhost:5173',
+    /** postgres://… — when set, Postgres is used instead of the embedded SQLite file. */
+    databaseUrl: env.DATABASE_URL || null,
     databaseFile: env.DATABASE_FILE ?? path.join(root, 'data', 'poker.sqlite'),
     /** When set, live games live in Redis and any number of instances can serve them. */
     redisUrl: env.REDIS_URL || null,

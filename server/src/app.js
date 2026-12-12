@@ -5,10 +5,7 @@ import { GameService } from './application/game/GameService.ts';
 import { Redis } from 'ioredis';
 import { MemoryGameBus, MemoryGameStateStore } from './infrastructure/game/memory.ts';
 import { RedisGameBus, RedisGameStateStore } from './infrastructure/game/redis.ts';
-import { openDatabase } from './infrastructure/db/database.js';
-import { SqliteRoomRepository } from './infrastructure/repositories/SqliteRoomRepository.js';
-import { SqliteRefreshTokenRepository } from './infrastructure/repositories/SqliteRefreshTokenRepository.js';
-import { SqliteUserRepository } from './infrastructure/repositories/SqliteUserRepository.js';
+import { createPersistence } from './infrastructure/persistence.js';
 import { passwordHasher } from './infrastructure/security/passwordHasher.js';
 import { TokenService } from './infrastructure/security/TokenService.js';
 import { createHttpHandler } from './interfaces/http/httpHandler.js';
@@ -25,10 +22,9 @@ import { TokenBucketLimiter } from './shared/rateLimiter.ts';
 export async function createApp(config, { timers } = {}) {
   const logger = createLogger({ level: config.logLevel });
 
-  const db = openDatabase(config.databaseFile);
-  const users = new SqliteUserRepository(db);
-  const rooms = new SqliteRoomRepository(db);
-  const refreshTokens = new SqliteRefreshTokenRepository(db);
+  const persistence = await createPersistence(config);
+  const { users, rooms, refreshTokens } = persistence;
+  logger.info(`Persistence: ${persistence.kind}`);
 
   const authService = new AuthService({
     users,
@@ -65,7 +61,7 @@ export async function createApp(config, { timers } = {}) {
       await gameService.shutdown();
       await closeGameInfra();
       await new Promise((resolve) => httpServer.close(resolve));
-      db.close();
+      await persistence.close();
     },
   };
 }

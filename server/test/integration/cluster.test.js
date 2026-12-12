@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { connect, startTestApp } from '../helpers.js';
+import { connect, startTestApp, testDatabaseEnv } from '../helpers.js';
 
 /**
  * Two server instances share one database and one Redis, like two replicas behind a load
@@ -21,7 +21,9 @@ describe('multi-instance cluster (Redis)', { skip: !redisUrl && 'set TEST_REDIS_
 
   before(async () => {
     dir = mkdtempSync(path.join(tmpdir(), 'poker-cluster-'));
-    env = { DATABASE_FILE: path.join(dir, 'db.sqlite'), REDIS_URL: redisUrl, NEXT_HAND_DELAY_MS: '200' };
+    // Both instances must share one database: a common Postgres schema, or one SQLite file.
+    const database = process.env.TEST_DATABASE_URL ? await testDatabaseEnv() : { DATABASE_FILE: path.join(dir, 'db.sqlite') };
+    env = { ...database, REDIS_URL: redisUrl, NEXT_HAND_DELAY_MS: '200' };
     a = await startTestApp(env);
     b = await startTestApp(env);
   });

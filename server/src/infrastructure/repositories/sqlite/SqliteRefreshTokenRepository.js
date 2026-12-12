@@ -1,11 +1,11 @@
-const toToken = (row) => row && {
+const toToken = (row) => (row ? {
   id: row.id,
   userId: row.user_id,
   familyId: row.family_id,
   expiresAt: Date.parse(row.expires_at),
   revokedAt: row.revoked_at ? Date.parse(row.revoked_at) : null,
   replacedBy: row.replaced_by,
-};
+} : null);
 
 /** Stores only SHA-256 hashes of refresh tokens: a leaked database can't be replayed. */
 export class SqliteRefreshTokenRepository {

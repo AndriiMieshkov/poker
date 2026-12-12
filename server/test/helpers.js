@@ -1,12 +1,32 @@
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
 import WebSocket from 'ws';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 
-/** Boots the full app on a random port with an in-memory database. */
+/**
+ * With TEST_DATABASE_URL set, returns a DATABASE_URL pointing at a fresh, empty Postgres schema,
+ * so the whole integration suite can run against Postgres without tests seeing each other's data.
+ */
+export async function testDatabaseEnv() {
+  const url = process.env.TEST_DATABASE_URL;
+  if (!url) return {};
+  const schema = `test_${randomUUID().replaceAll('-', '')}`;
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  await client.query(`CREATE SCHEMA ${schema}`);
+  await client.end();
+  const separator = url.includes('?') ? '&' : '?';
+  return { DATABASE_URL: `${url}${separator}options=${encodeURIComponent(`-c search_path=${schema}`)}` };
+}
+
+/** Boots the full app on a random port with an in-memory database (or a fresh Postgres schema). */
 export async function startTestApp(env = {}) {
+  const usesOwnDatabase = 'DATABASE_FILE' in env || 'DATABASE_URL' in env;
   const config = loadConfig({
     NODE_ENV: 'test',
     DATABASE_FILE: ':memory:',
+    ...(usesOwnDatabase ? {} : await testDatabaseEnv()),
     JWT_SECRET: 'test-secret',
     CLIENT_DIST: '/nonexistent',
     NEXT_HAND_DELAY_MS: '50',

@@ -172,7 +172,7 @@ export class GameService {
 
       const next = { ...room.toState(), version: previous.version + 1 };
       await this.store.save(roomId, next);
-      this.afterCommit(roomId, room);
+      await this.afterCommit(roomId, room);
       await this.bus.publish(roomId, { state: next, connected: [...connected] });
       return next;
     });
@@ -185,16 +185,19 @@ export class GameService {
     return GameRoom.create({ id: room.id, name: room.name, hostId: room.hostId }, this.config).toState();
   }
 
-  /** Side effects that must not block or break the game: persistence of results. */
-  private afterCommit(roomId: string, room: GameRoom): void {
-    for (const result of room.completedHands) {
-      Promise.all([
-        this.rooms.saveHand(roomId, result),
-        this.users.recordHand({ participants: result.participants, winners: result.winners }),
-      ]).catch((err) => this.logger.error('Failed to persist hand', { err, roomId }));
-    }
-    if (room.gameJustFinished) {
-      this.rooms.setStatus(roomId, 'finished').catch((err) => this.logger.error('setStatus failed', { err }));
+  /**
+   * Persists results *before* the state is published, so anyone reacting to the update
+   * (e.g. reloading the lobby) reads consistent data. A storage failure is logged but never
+   * breaks the live game — the authoritative game state is already saved.
+   */
+  private async afterCommit(roomId: string, room: GameRoom): Promise<void> {
+    const writes: Promise<unknown>[] = room.completedHands.flatMap((result) => [
+      this.rooms.saveHand(roomId, result),
+      this.users.recordHand({ participants: result.participants, winners: result.winners }),
+    ]);
+    if (room.gameJustFinished) writes.push(this.rooms.setStatus(roomId, 'finished'));
+    for (const outcome of await Promise.allSettled(writes)) {
+      if (outcome.status === 'rejected') this.logger.error('Failed to persist game results', { err: outcome.reason, roomId });
     }
   }
 
