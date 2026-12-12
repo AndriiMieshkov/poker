@@ -9,6 +9,11 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  test: {
+    environment: 'happy-dom',
+    include: ['src/**/*.test.js'],
+    restoreMocks: true,
+  },
   server: {
     port: 5173,
     // Same-origin in dev: the browser talks to Vite, Vite forwards to the game server.
